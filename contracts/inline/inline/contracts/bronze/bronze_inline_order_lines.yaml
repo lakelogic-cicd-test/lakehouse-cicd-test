@@ -1,0 +1,45 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Inline Order Lines
+  target_layer: bronze
+  table_name: '{bronze_layer}_inline_order_lines'
+  domain: inline
+  system: inline
+
+model:
+  fields:
+  - name: order_line_id
+    type: integer
+  - name: order_id
+    type: integer
+  - name: product_id
+    type: integer
+  - name: quantity
+    type: integer
+  - name: unit_price
+    type: decimal
+  - name: discount_amount
+    type: decimal
+  - name: updated_at
+    type: timestamp
+
+source:
+  type: landing
+  path: '{landing_root}/order_lines'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- order_line_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+dataset: bronze_inline_order_lines
+
+compliance:
+  sensitivity: Internal

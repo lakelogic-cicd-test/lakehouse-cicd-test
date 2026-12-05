@@ -1,0 +1,117 @@
+version: 1.0.0
+
+info:
+  title: Silver — Inline Products
+  target_layer: silver
+  description: Product catalogue records carried forward from the upstream product
+    feed, giving each item a stable identifier, the business's own stock code, the
+    customer-facing name it appears under, and the category it is grouped into for
+    reporting sales by line of business. Each entry carries the price charged for
+    a single unit and a flag showing whether the item is still on sale or has been
+    discontinued, together with the time its pricing or availability was last revised.
+  table_name: '{silver_layer}_inline_products'
+  system: inline
+  domain: inline
+
+model:
+  fields:
+  - name: product_id
+    type: string
+    required: true
+    description: The unique identifier for each product in the catalog, used to reference
+      that item consistently across orders and reports.
+  - name: sku
+    type: string
+    required: true
+    description: The business's own stock code for this product, used by teams to
+      look up and track the exact item.
+  - name: product_name
+    type: string
+    required: true
+    description: The customer-facing name of the product as it appears in listings
+      and orders.
+  - name: category
+    type: string
+    required: true
+    description: The product group this item belongs to, used to organize the catalog
+      and report sales by line of business.
+  - name: unit_price
+    type: decimal(10,2)
+    required: true
+    description: The price charged for a single unit of this product.
+    min: 0.0
+    max: 100000.0
+  - name: is_active
+    type: boolean
+    required: true
+    description: Whether the product is currently offered for sale, so teams can tell
+      live items from discontinued ones.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: When this product record was last changed, useful for spotting recently
+      revised pricing or availability.
+
+primary_key:
+- product_id
+
+quality:
+  row_rules:
+  - name: sku_not_null
+    sql: sku IS NOT NULL
+    category: completeness
+    description: sku is always present (never null).
+  - name: product_name_not_null
+    sql: product_name IS NOT NULL
+    category: completeness
+    description: product_name is always present (never null).
+  - name: category_not_null
+    sql: category IS NOT NULL
+    category: completeness
+    description: category is always present (never null).
+  - name: unit_price_not_null
+    sql: unit_price IS NOT NULL
+    category: completeness
+    description: unit_price is always present (never null).
+  - name: is_active_not_null
+    sql: is_active IS NOT NULL
+    category: completeness
+    description: is_active is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: product_id_not_null
+    sql: product_id IS NOT NULL
+    category: completeness
+    description: product_id is always present (never null).
+  - name: unit_price_range_min
+    sql: unit_price IS NULL OR unit_price >= 0
+    category: validity
+    description: unit_price is at least 0 when present.
+  - name: unit_price_range_max
+    sql: unit_price IS NULL OR unit_price <= 100000
+    category: validity
+    description: unit_price is at most 100000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - product_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_inline_products
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_inline_products
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

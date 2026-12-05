@@ -1,0 +1,91 @@
+{
+  "fidelity_profile": "contract-derived",
+  "generator": "lakelogic",
+  "generator_version": "2.9.4",
+  "invalid_ratio": 0.0,
+  "is_synthetic": true,
+  "no_production_rows_read": true,
+  "provenance": {
+    "generated_at": "revision:see .lakelogic/project.yaml seal:see .lakelogic/project.yaml",
+    "revision_hash": "see .lakelogic/project.yaml",
+    "seal_hash": "see .lakelogic/project.yaml"
+  },
+  "relationships": [
+    {
+      "child": "bronze_inline_order_lines",
+      "child_column": "order_id",
+      "parent": "bronze_inline_orders",
+      "parent_column": "order_id"
+    },
+    {
+      "child": "bronze_inline_order_lines",
+      "child_column": "product_id",
+      "parent": "bronze_inline_products",
+      "parent_column": "product_id"
+    },
+    {
+      "child": "bronze_inline_orders",
+      "child_column": "customer_id",
+      "parent": "bronze_inline_customers",
+      "parent_column": "customer_id"
+    },
+    {
+      "child": "gold_dim_customers",
+      "child_column": "country_code",
+      "parent": "gold_dim_country_code",
+      "parent_column": "country_code"
+    },
+    {
+      "child": "gold_fact_order_lines",
+      "child_column": "order_id",
+      "parent": "gold_fact_orders",
+      "parent_column": "order_id"
+    },
+    {
+      "child": "gold_fact_order_lines",
+      "child_column": "product_sk",
+      "parent": "gold_dim_products",
+      "parent_column": "products_sk"
+    },
+    {
+      "child": "gold_fact_orders",
+      "child_column": "currency_sk",
+      "parent": "gold_dim_currency",
+      "parent_column": "currency_sk"
+    },
+    {
+      "child": "gold_fact_orders",
+      "child_column": "customer_sk",
+      "parent": "gold_dim_customers",
+      "parent_column": "customers_sk"
+    },
+    {
+      "child": "gold_fact_orders_daily",
+      "child_column": "date_key",
+      "parent": "gold_dim_date",
+      "parent_column": "date_key"
+    },
+    {
+      "child": "silver_inline_order_lines",
+      "child_column": "order_id",
+      "parent": "silver_inline_orders",
+      "parent_column": "order_id"
+    },
+    {
+      "child": "silver_inline_order_lines",
+      "child_column": "product_id",
+      "parent": "silver_inline_products",
+      "parent_column": "product_id"
+    },
+    {
+      "child": "silver_inline_orders",
+      "child_column": "customer_id",
+      "parent": "silver_inline_customers",
+      "parent_column": "customer_id"
+    }
+  ],
+  "rows_per_table": 100,
+  "seed": 7,
+  "window_end": "2025-01-01T00:00:00",
+  "window_start": "2020-01-01T00:00:00"
+}

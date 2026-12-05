@@ -1,0 +1,139 @@
+version: 1.0.0
+
+info:
+  title: Silver — Inline Order Lines
+  target_layer: silver
+  description: Each record captures a single item bought within a larger order, identified
+    by its own reference and tied back to the order, the product and the number of
+    units purchased. It carries the money side of the line — the price charged per
+    unit at the time of purchase and any discount given away to win the sale — together
+    with the date and time the line was last changed, so you can judge how current
+    it is. The content is built from the bronze order-line records, where every one
+    of these values is expected to be present.
+  table_name: '{silver_layer}_inline_order_lines'
+  system: inline
+  domain: inline
+
+model:
+  fields:
+  - name: order_line_id
+    type: string
+    required: true
+    description: The unique reference for this individual line on an order. It lets
+      you track and discuss a single item within a larger purchase.
+  - name: order_id
+    type: string
+    required: true
+    description: Identifies the order this line belongs to, so all items bought together
+      can be grouped and reviewed as one purchase.
+  - name: product_id
+    type: string
+    required: true
+    description: Identifies which product was purchased on this line, allowing sales
+      to be analysed by item.
+  - name: quantity
+    type: integer
+    required: true
+    description: The number of units of the product bought on this line. Used to understand
+      volume and demand.
+    min: 1.0
+    max: 10000.0
+  - name: unit_price
+    type: decimal(10,2)
+    required: true
+    description: The price charged for one unit of the product at the time of the
+      order. Useful for revenue and pricing analysis.
+    min: 0.0
+    max: 100000.0
+  - name: discount_amount
+    type: decimal(10,2)
+    required: true
+    description: The money taken off this line through discounts or promotions. Shows
+      how much was given away to win the sale.
+    min: 0.0
+    max: 100000.0
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: The date and time this line was last changed. Helps you know how
+      current the information is.
+
+primary_key:
+- order_line_id
+
+quality:
+  row_rules:
+  - name: order_id_not_null
+    sql: order_id IS NOT NULL
+    category: completeness
+    description: order_id is always present (never null).
+  - name: product_id_not_null
+    sql: product_id IS NOT NULL
+    category: completeness
+    description: product_id is always present (never null).
+  - name: quantity_not_null
+    sql: quantity IS NOT NULL
+    category: completeness
+    description: quantity is always present (never null).
+  - name: unit_price_not_null
+    sql: unit_price IS NOT NULL
+    category: completeness
+    description: unit_price is always present (never null).
+  - name: discount_amount_not_null
+    sql: discount_amount IS NOT NULL
+    category: completeness
+    description: discount_amount is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: order_line_id_not_null
+    sql: order_line_id IS NOT NULL
+    category: completeness
+    description: order_line_id is always present (never null).
+  - name: discount_amount_range_min
+    sql: discount_amount IS NULL OR discount_amount >= 0
+    category: validity
+    description: discount_amount is at least 0 when present.
+  - name: discount_amount_range_max
+    sql: discount_amount IS NULL OR discount_amount <= 100000
+    category: validity
+    description: discount_amount is at most 100000 when present.
+  - name: quantity_range_min
+    sql: quantity IS NULL OR quantity >= 1
+    category: validity
+    description: quantity is at least 1 when present.
+  - name: quantity_range_max
+    sql: quantity IS NULL OR quantity <= 10000
+    category: validity
+    description: quantity is at most 10000 when present.
+  - name: unit_price_range_min
+    sql: unit_price IS NULL OR unit_price >= 0
+    category: validity
+    description: unit_price is at least 0 when present.
+  - name: unit_price_range_max
+    sql: unit_price IS NULL OR unit_price <= 100000
+    category: validity
+    description: unit_price is at most 100000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - order_line_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_inline_order_lines
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_inline_order_lines
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

@@ -1,0 +1,120 @@
+version: 1.0.0
+
+info:
+  title: Silver — Inline Orders
+  target_layer: silver
+  description: Each record is a single customer order, identified by its own reference
+    and tied to the customer who placed it, with a status showing where the order
+    currently stands — placed, shipped or cancelled. Orders carry a priced total in
+    the currency they were sold in, together with the moment they were placed and
+    the last time the record changed, so amounts can be totalled across markets and
+    tracked over time. Records arrive from the bronze inline orders data, and every
+    order is expected to have a customer, status, currency, total and both timestamps
+    present.
+  table_name: '{silver_layer}_inline_orders'
+  system: inline
+  domain: inline
+
+model:
+  fields:
+  - name: order_id
+    type: string
+    required: true
+    description: The unique reference number that identifies each order. Use it to
+      look up or discuss a specific order.
+  - name: customer_id
+    type: string
+    required: true
+    description: Identifies the customer who placed the order. Use it to group orders
+      by customer and understand buying behaviour.
+  - name: order_status
+    type: string
+    required: true
+    description: The current stage of the order, such as placed, shipped or cancelled.
+      It shows where an order stands right now.
+  - name: currency
+    type: string
+    required: true
+    description: The currency the order was priced and paid in. Needed to compare
+      and total amounts correctly across markets.
+  - name: order_total
+    type: decimal
+    required: true
+    description: The total value of the order in the stated currency. This is the
+      headline amount used for revenue and sales reporting.
+    min: 0.0
+    max: 1000000.0
+  - name: placed_at
+    type: timestamp
+    required: true
+    description: The date and time the order was placed. Used for timing, trend and
+      seasonality analysis.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: The date and time the order record was last changed. Helps show how
+      fresh the record is and when the status last moved.
+
+primary_key:
+- order_id
+
+quality:
+  row_rules:
+  - name: customer_id_not_null
+    sql: customer_id IS NOT NULL
+    category: completeness
+    description: customer_id is always present (never null).
+  - name: order_status_not_null
+    sql: order_status IS NOT NULL
+    category: completeness
+    description: order_status is always present (never null).
+  - name: currency_not_null
+    sql: currency IS NOT NULL
+    category: completeness
+    description: currency is always present (never null).
+  - name: order_total_not_null
+    sql: order_total IS NOT NULL
+    category: completeness
+    description: order_total is always present (never null).
+  - name: placed_at_not_null
+    sql: placed_at IS NOT NULL
+    category: completeness
+    description: placed_at is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: order_id_not_null
+    sql: order_id IS NOT NULL
+    category: completeness
+    description: order_id is always present (never null).
+  - name: order_total_range_min
+    sql: order_total IS NULL OR order_total >= 0
+    category: validity
+    description: order_total is at least 0 when present.
+  - name: order_total_range_max
+    sql: order_total IS NULL OR order_total <= 1000000
+    category: validity
+    description: order_total is at most 1000000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - order_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_inline_orders
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_inline_orders
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

@@ -1,0 +1,67 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Inline Customers
+  target_layer: bronze
+  table_name: '{bronze_layer}_inline_customers'
+  domain: inline
+  system: inline
+
+model:
+  fields:
+  - name: customer_id
+    type: integer
+  - name: email
+    type: string
+    pii: true
+    classification: email
+    description: Personal data (email), not masked.
+  - name: first_name
+    type: string
+    pii: true
+    classification: person_name
+    description: Personal data (person_name), not masked.
+  - name: last_name
+    type: string
+    pii: true
+    classification: person_name
+    description: Personal data (person_name), not masked.
+  - name: country_code
+    type: string
+  - name: marketing_opt_in
+    type: boolean
+  - name: created_at
+    type: timestamp
+  - name: updated_at
+    type: timestamp
+
+source:
+  type: landing
+  path: '{landing_root}/customers'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- customer_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+quality:
+  row_rules:
+  - name: country_code_partition_not_null
+    sql: country_code IS NOT NULL
+    category: completeness
+    description: country_code is always present (never null).
+
+materialization:
+  partition_by:
+  - country_code
+
+dataset: bronze_inline_customers
+
+compliance:
+  sensitivity: PII
