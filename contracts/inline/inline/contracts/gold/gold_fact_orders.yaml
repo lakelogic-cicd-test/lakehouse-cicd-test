@@ -1,0 +1,125 @@
+version: 1.0.0
+
+info:
+  title: Gold — Fact Orders
+  target_layer: gold
+  description: 'grain: one row per order'
+  table_name: '{gold_layer}_fact_orders'
+  system: inline
+  domain: inline
+
+model:
+  fields:
+  - name: order_id
+    type: string
+    required: true
+    description: The unique reference number that identifies each order. Use it to
+      look up or discuss a specific order.
+  - name: total_order_value
+    type: decimal
+    required: false
+  - name: placed_at
+    type: timestamp
+    required: false
+    description: The date and time the order was placed. Used for timing, trend and
+      seasonality analysis.
+  - name: order_status
+    type: string
+    required: false
+    description: The current stage of the order, such as placed, shipped or cancelled.
+      It shows where an order stands right now.
+  - name: customer_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_customers
+      column: customers_sk
+    description: Surrogate key of gold_dim_customers, looked up as of placed_at; '-1'
+      when the dimension does not know the row.
+  - name: currency_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_currency
+      column: currency_sk
+    description: Surrogate key of gold_dim_currency, looked up on its business key;
+      '-1' when the dimension does not know the row.
+  - name: system
+    type: string
+    required: true
+    description: Source system this row came from
+
+dataset: gold_fact_orders
+
+primary_key:
+- order_id
+
+quality:
+  dataset_rules:
+  - unique:
+      columns:
+      - order_id
+      name: order_id_unique
+      category: uniqueness
+      description: No two rows share the same order_id.
+  - name: customer_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE customer_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose customer_sk fell back to the unknown member — the dimension
+      did not know them when this fact ran.
+  - name: currency_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE currency_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose currency_sk fell back to the unknown member — the dimension
+      did not know them when this fact ran.
+
+transformations:
+- phase: pre
+  sql: |-
+    SELECT
+      r.order_id,
+      r.placed_at,
+      r.order_status,
+      r.order_total AS total_order_value,
+      COALESCE(d1.customers_sk, '-1') AS customer_sk,
+      COALESCE(d2.currency_sk, '-1') AS currency_sk
+    FROM source r
+    LEFT JOIN gold_dim_customers d1
+      ON  r.customer_id = d1.customer_id
+      AND r.placed_at >= d1.effective_from
+      AND r.placed_at < COALESCE(d1.effective_to, CAST('9999-12-31 00:00:00' AS TIMESTAMP))
+    LEFT JOIN gold_dim_currency d2
+      ON  r.currency = d2.currency
+- phase: pre
+  derive:
+    field: system
+    sql: '''inline'''
+
+links:
+- name: gold_dim_customers
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_customers
+- name: gold_dim_currency
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_currency
+
+materialization:
+  strategy: append
+  fact:
+    type: transaction
+
+source:
+  type: table
+  path: table:{domain_catalog}.{silver_layer}_inline_orders
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

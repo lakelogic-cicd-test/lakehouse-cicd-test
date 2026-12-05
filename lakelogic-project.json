@@ -1,0 +1,42 @@
+{
+  "approval_seal": "sha256:02c57fdcdff6a436a43e92ba4bcd9547b44f052b3eb468480a39f6f1555125fb",
+  "deployment_targets": {
+    "environments": {
+      "dev": {
+        "compute": "serverless",
+        "container": "shop_dev",
+        "engine_version": "2.9.2",
+        "engine_wheel": null,
+        "landing_root": "/Volumes/shop_dev/files/landing/{domain}/{system}",
+        "log_root": "/Volumes/shop_dev/nondelta/lakelogic_logs",
+        "project_root": "/Workspace/Shared/shop_lakehouse/dev",
+        "secret_name": null,
+        "secret_scope": null
+      },
+      "prod": {
+        "compute": "serverless",
+        "container": "shop_prod",
+        "engine_version": "2.9.2",
+        "engine_wheel": null,
+        "landing_root": "/Volumes/shop_prod/files/landing/{domain}/{system}",
+        "log_root": "/Volumes/shop_prod/nondelta/lakelogic_logs",
+        "project_root": "/Workspace/Shared/shop_lakehouse/prod",
+        "secret_name": null,
+        "secret_scope": null
+      }
+    },
+    "platform": "databricks",
+    "unset_environments": [
+      "staging"
+    ]
+  },
+  "design_snapshot_id": "snap-02e821b19aef45e9",
+  "engine_version": "2.9.4",
+  "kind": "lakelogic-project-download",
+  "platform": "databricks",
+  "project_file_count": 50,
+  "project_name": "Shop Lakehouse",
+  "revision_hash": "chv1:acff29bddcb26ce849cd3784491e24e10fee163d3478c91ee9663e0df8874d27",
+  "saas_version": "0.1.0",
+  "statement": "downloaded \u2014 not delivered; not tracked as a delivery"
+}

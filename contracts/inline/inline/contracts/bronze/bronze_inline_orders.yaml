@@ -1,0 +1,45 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Inline Orders
+  target_layer: bronze
+  table_name: '{bronze_layer}_inline_orders'
+  domain: inline
+  system: inline
+
+model:
+  fields:
+  - name: order_id
+    type: integer
+  - name: customer_id
+    type: integer
+  - name: order_status
+    type: string
+  - name: currency
+    type: string
+  - name: order_total
+    type: decimal
+  - name: placed_at
+    type: timestamp
+  - name: updated_at
+    type: timestamp
+
+source:
+  type: landing
+  path: '{landing_root}/orders'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- order_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+dataset: bronze_inline_orders
+
+compliance:
+  sensitivity: Internal

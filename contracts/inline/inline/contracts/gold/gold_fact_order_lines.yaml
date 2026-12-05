@@ -1,0 +1,106 @@
+version: 1.0.0
+
+info:
+  title: Gold — Fact Order Lines
+  target_layer: gold
+  description: 'grain: one row per order line'
+  table_name: '{gold_layer}_fact_order_lines'
+  system: inline
+  domain: inline
+
+model:
+  fields:
+  - name: order_line_id
+    type: string
+    required: true
+    description: The unique reference for this individual line on an order. It lets
+      you track and discuss a single item within a larger purchase.
+  - name: units_sold
+    type: integer
+    required: false
+  - name: average_unit_price
+    type: float
+    required: false
+  - name: total_discount_amount
+    type: decimal(10,2)
+    required: false
+  - name: order_id
+    type: string
+    required: false
+    description: Identifies the order this line belongs to, so all items bought together
+      can be grouped and reviewed as one purchase.
+  - name: product_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_products
+      column: products_sk
+    description: Surrogate key of gold_dim_products, looked up as of updated_at; '-1'
+      when the dimension does not know the row.
+  - name: system
+    type: string
+    required: true
+    description: Source system this row came from
+
+dataset: gold_fact_order_lines
+
+primary_key:
+- order_line_id
+
+quality:
+  dataset_rules:
+  - unique:
+      columns:
+      - order_line_id
+      name: order_line_id_unique
+      category: uniqueness
+      description: No two rows share the same order_line_id.
+  - name: product_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE product_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose product_sk fell back to the unknown member — the dimension
+      did not know them when this fact ran.
+
+transformations:
+- phase: pre
+  sql: |-
+    SELECT
+      r.order_line_id,
+      r.order_id,
+      r.quantity AS units_sold,
+      r.unit_price AS average_unit_price,
+      r.discount_amount AS total_discount_amount,
+      COALESCE(d1.products_sk, '-1') AS product_sk
+    FROM source r
+    LEFT JOIN gold_dim_products d1
+      ON  r.product_id = d1.product_id
+      AND r.updated_at >= d1.effective_from
+      AND r.updated_at < COALESCE(d1.effective_to, CAST('9999-12-31 00:00:00' AS TIMESTAMP))
+- phase: pre
+  derive:
+    field: system
+    sql: '''inline'''
+
+links:
+- name: gold_dim_products
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_products
+
+materialization:
+  strategy: append
+  fact:
+    type: transaction
+
+source:
+  type: table
+  path: table:{domain_catalog}.{silver_layer}_inline_order_lines
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal
