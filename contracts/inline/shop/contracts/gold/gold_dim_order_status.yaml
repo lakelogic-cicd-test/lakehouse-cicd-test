@@ -1,0 +1,71 @@
+version: 1.0.0
+
+info:
+  title: Gold — Dim Order Status
+  target_layer: gold
+  description: 'grain: one row per order_status'
+  table_name: '{gold_layer}_dim_order_status'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: order_status_sk
+    type: string
+    required: false
+    description: 'Surrogate key: sha256 of the business key, written by the materializer;
+      ''-1'' is the unknown member.'
+  - name: order_status
+    type: string
+    required: true
+    description: Where the order currently sits in the fulfilment process, such as
+      placed, shipped or cancelled, so teams can track progress.
+  - name: system
+    type: string
+    required: true
+    description: Source system this row came from
+
+dataset: gold_dim_order_status
+
+primary_key:
+- order_status
+
+quality:
+  dataset_rules:
+  - unique:
+      columns:
+      - order_status
+      name: order_status_unique
+      category: uniqueness
+      description: No two rows share the same order_status.
+
+materialization:
+  scd1:
+    surrogate_key: order_status_sk
+    surrogate_key_strategy: hash
+    unknown_member:
+      enabled: true
+      surrogate_key_value: '-1'
+
+transformations:
+- phase: pre
+  sql: |-
+    SELECT DISTINCT order_status
+    FROM source
+    WHERE order_status IS NOT NULL
+- phase: pre
+  derive:
+    field: system
+    sql: '''shop'''
+
+source:
+  type: table
+  path: table:{domain_catalog}.{silver_layer}_shop_orders
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

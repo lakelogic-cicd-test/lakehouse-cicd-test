@@ -1,0 +1,66 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Shop Products
+  target_layer: bronze
+  description: A catalogue of the products the shop sells, sourced from the shop system,
+    with each item identified by a product number and a stock keeping unit code that
+    distinguishes variants such as size or pack. Records carry the customer-facing
+    product name, the category used for merchandising and category-level sales reporting,
+    and the unit price in the shop's selling currency. A flag shows whether an item
+    is still offered for sale, and a last-changed timestamp shows how fresh each record
+    is.
+  table_name: '{bronze_layer}_shop_products'
+  domain: inline
+  system: shop
+
+model:
+  fields:
+  - name: product_id
+    type: integer
+    description: Unique identifier for each product in the shop catalogue; used to
+      link a product to its orders, stock and pricing records.
+  - name: sku
+    type: string
+    description: The stock keeping unit code the business uses to identify this exact
+      product variant, including differences such as size or pack.
+  - name: product_name
+    type: string
+    description: The customer-facing name of the product as it appears in listings,
+      invoices and orders.
+  - name: category
+    type: string
+    description: The product group this item is sold under; used for merchandising,
+      browsing and category-level sales reporting.
+  - name: unit_price
+    type: decimal
+    description: The price charged for a single unit of the product, in the shop's
+      selling currency.
+  - name: is_active
+    type: boolean
+    description: Whether the product is currently offered for sale; inactive products
+      are retained for history but not sold.
+  - name: updated_at
+    type: timestamp
+    description: When the product record was last changed in the source system; used
+      to judge freshness and spot changes.
+
+source:
+  type: landing
+  path: '{landing_root}/products'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- product_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+dataset: bronze_shop_products
+
+compliance:
+  sensitivity: Internal

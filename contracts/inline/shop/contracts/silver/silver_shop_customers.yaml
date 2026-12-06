@@ -1,0 +1,128 @@
+version: 1.0.0
+
+info:
+  title: Silver — Shop Customers
+  target_layer: silver
+  description: Each record represents a single shop customer, sourced from the shop
+    system's raw customer data, with a stable identifier that connects orders and
+    activity to the right person. It carries contact details — email address and given
+    and family names, all held unmasked and therefore sensitive personal data — along
+    with the customer's country, which drives regional reporting, tax and shipping
+    decisions.
+  table_name: '{silver_layer}_shop_customers'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: customer_id
+    type: string
+    required: true
+    description: Unique number identifying each shop customer, used to connect orders
+      and activity to the right person.
+  - name: email
+    type: string
+    required: true
+    pii: true
+    classification: email
+    description: The customer's email address used for order confirmations and marketing
+      messages. It is held unmasked, so it should be treated as sensitive personal
+      data.
+  - name: first_name
+    type: string
+    required: false
+    pii: true
+    classification: person_name
+    description: The customer's given name, used to personalise greetings and communications.
+  - name: last_name
+    type: string
+    required: false
+    pii: true
+    classification: person_name
+    description: The customer's family name, used with the first name to identify
+      them in correspondence and records.
+  - name: country_code
+    type: string
+    required: true
+    description: The country the customer is based in, used for regional reporting,
+      tax and shipping decisions.
+  - name: marketing_opt_in
+    type: boolean
+    required: true
+    description: Whether the customer has agreed to receive marketing messages, which
+      determines who may be included in campaigns.
+  - name: created_at
+    type: timestamp
+    required: true
+    description: The date and time the customer record was first created in the shop
+      system.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: The date and time the customer record was last changed, useful for
+      spotting recent updates to contact details or preferences.
+  - name: created_date
+    type: date
+    required: false
+    description: 'Partition column: the calendar date of `created_at`.'
+
+primary_key:
+- customer_id
+
+quality:
+  row_rules:
+  - name: email_not_null
+    sql: email IS NOT NULL
+    category: completeness
+    description: email is always present (never null).
+  - name: country_code_not_null
+    sql: country_code IS NOT NULL
+    category: completeness
+    description: country_code is always present (never null).
+  - name: marketing_opt_in_not_null
+    sql: marketing_opt_in IS NOT NULL
+    category: completeness
+    description: marketing_opt_in is always present (never null).
+  - name: created_at_not_null
+    sql: created_at IS NOT NULL
+    category: completeness
+    description: created_at is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: customer_id_not_null
+    sql: customer_id IS NOT NULL
+    category: completeness
+    description: customer_id is always present (never null).
+
+transformations:
+- phase: pre
+  derive:
+    field: created_date
+    sql: CAST(created_at AS DATE)
+- deduplicate:
+    by:
+    - customer_id
+    sort_by:
+    - updated_at
+    order: desc
+
+materialization:
+  partition_by:
+  - country_code
+  - created_date
+
+dataset: silver_shop_customers
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_shop_customers
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: PII

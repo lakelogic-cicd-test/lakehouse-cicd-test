@@ -1,0 +1,65 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Shop Orders
+  target_layer: bronze
+  description: A record of customer orders taken from the shop system, captured as
+    found in the source with any field possibly missing. Each order points back to
+    the customer who placed it, carries its position in fulfilment, the currency and
+    total value of the purchase, and the times it was placed and last updated. Order
+    totals with their currency are the money content, and the timestamps support sales
+    trend and reconciliation work.
+  table_name: '{bronze_layer}_shop_orders'
+  domain: inline
+  system: shop
+
+model:
+  fields:
+  - name: order_id
+    type: integer
+    description: The unique number that identifies each order, used to reference and
+      look up an order across reports and systems.
+  - name: customer_id
+    type: integer
+    description: Identifies the customer who placed the order, linking the order back
+      to that customer's record.
+  - name: order_status
+    type: string
+    description: Where the order currently sits in the fulfilment process, such as
+      placed, shipped or cancelled, so teams can track progress.
+  - name: currency
+    type: string
+    description: The currency the order was priced in, so order amounts are read,
+      compared and reported correctly.
+  - name: order_total
+    type: decimal
+    description: The total value of the order, used for revenue reporting, reconciliation
+      and sales analysis.
+  - name: placed_at
+    type: timestamp
+    description: When the customer placed the order, used for sales trends and timing
+      analysis.
+  - name: updated_at
+    type: timestamp
+    description: When the order record was last changed, showing how current the information
+      is.
+
+source:
+  type: landing
+  path: '{landing_root}/orders'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- order_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+dataset: bronze_shop_orders
+
+compliance:
+  sensitivity: Internal

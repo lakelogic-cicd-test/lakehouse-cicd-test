@@ -1,6 +1,6 @@
 # Synthetic data generator bundle (LakeLogic Synthetic v2)
 
-Source: lakehouse design bp:snap-02e821b19aef45e9 r1
+Source: lakehouse design bp:snap-8cc9fbc976194e70 r1
 Generated at: revision:see .lakelogic/project.yaml seal:see .lakelogic/project.yaml
 Generator: lakelogic DataGenerator v2.9.4
 
@@ -49,19 +49,20 @@ quality gates quarantine bad rows.
 
 ## Tables
 
-  - bronze_inline_customers
-  - bronze_inline_order_lines
-  - bronze_inline_orders
-  - bronze_inline_products
+  - bronze_shop_customers
+  - bronze_shop_order_lines
+  - bronze_shop_orders
+  - bronze_shop_products
   - gold_dim_country_code
   - gold_dim_currency
   - gold_dim_customers
   - gold_dim_date
+  - gold_dim_order_status
   - gold_dim_products
   - gold_fact_order_lines
   - gold_fact_orders
   - gold_fact_orders_daily
-  - silver_inline_customers
-  - silver_inline_order_lines
-  - silver_inline_orders
-  - silver_inline_products
+  - silver_shop_customers
+  - silver_shop_order_lines
+  - silver_shop_orders
+  - silver_shop_products

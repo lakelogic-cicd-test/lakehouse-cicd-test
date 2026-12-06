@@ -1,0 +1,440 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "0 Generate Data Estate",
+        "type": "IfCondition",
+        "dependsOn": [],
+        "typeProperties": {
+          "expression": {
+            "value": "@pipeline().parameters.generate_estate_first",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Generate data estate",
+              "type": "InvokePipeline",
+              "typeProperties": {
+                "operationType": "InvokeFabricPipeline",
+                "pipelineId": "2f396c42-7a2c-5dea-9138-0b0248b44f31",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "waitOnCompletion": true,
+                "parameters": {
+                  "rows_per_table": {
+                    "value": "@pipeline().parameters.rows_per_table",
+                    "type": "Expression"
+                  },
+                  "entities": {
+                    "value": "@pipeline().parameters.entities",
+                    "type": "Expression"
+                  },
+                  "rows_per_entity": {
+                    "value": "@pipeline().parameters.rows_per_entity",
+                    "type": "Expression"
+                  },
+                  "mode": {
+                    "value": "@pipeline().parameters.mode",
+                    "type": "Expression"
+                  },
+                  "windows_on_empty": {
+                    "value": "@pipeline().parameters.windows_on_empty",
+                    "type": "Expression"
+                  },
+                  "history_minutes": {
+                    "value": "@pipeline().parameters.history_minutes",
+                    "type": "Expression"
+                  },
+                  "max_windows": {
+                    "value": "@pipeline().parameters.max_windows",
+                    "type": "Expression"
+                  },
+                  "new_parent_ratio": {
+                    "value": "@pipeline().parameters.new_parent_ratio",
+                    "type": "Expression"
+                  },
+                  "loop_interval_minutes": {
+                    "value": "@pipeline().parameters.loop_interval_minutes",
+                    "type": "Expression"
+                  },
+                  "max_run_minutes": {
+                    "value": "@pipeline().parameters.max_run_minutes",
+                    "type": "Expression"
+                  },
+                  "domains": {
+                    "value": "@pipeline().parameters.domains",
+                    "type": "Expression"
+                  },
+                  "systems": {
+                    "value": "@pipeline().parameters.systems",
+                    "type": "Expression"
+                  },
+                  "telemetry_endpoint": {
+                    "value": "@pipeline().parameters.telemetry_endpoint",
+                    "type": "Expression"
+                  },
+                  "telemetry_key": {
+                    "value": "@pipeline().parameters.telemetry_key",
+                    "type": "Expression"
+                  },
+                  "telemetry_key_vault": {
+                    "value": "@pipeline().parameters.telemetry_key_vault",
+                    "type": "Expression"
+                  },
+                  "telemetry_key_secret": {
+                    "value": "@pipeline().parameters.telemetry_key_secret",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "externalReferences": {
+                "connection": "00000000-0000-0000-0000-000000000000"
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": true
+              },
+              "dependsOn": []
+            }
+          ]
+        }
+      },
+      {
+        "name": "Pause 1",
+        "type": "Wait",
+        "dependsOn": [
+          {
+            "activity": "0 Generate Data Estate",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "waitTimeInSeconds": 60
+        }
+      },
+      {
+        "name": "reference - internal",
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "operationType": "InvokeFabricPipeline",
+          "pipelineId": "687fcc82-ec29-52fa-9e70-18821b84a5f7",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "waitOnCompletion": true,
+          "parameters": {
+            "run_bronze": {
+              "value": "@pipeline().parameters.run_bronze",
+              "type": "Expression"
+            },
+            "run_silver": {
+              "value": "@pipeline().parameters.run_silver",
+              "type": "Expression"
+            },
+            "run_gold": {
+              "value": "@pipeline().parameters.run_gold",
+              "type": "Expression"
+            },
+            "telemetry_endpoint": {
+              "value": "@pipeline().parameters.telemetry_endpoint",
+              "type": "Expression"
+            },
+            "telemetry_key": {
+              "value": "@pipeline().parameters.telemetry_key",
+              "type": "Expression"
+            },
+            "telemetry_key_vault": {
+              "value": "@pipeline().parameters.telemetry_key_vault",
+              "type": "Expression"
+            },
+            "telemetry_key_secret": {
+              "value": "@pipeline().parameters.telemetry_key_secret",
+              "type": "Expression"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": true
+        },
+        "dependsOn": [
+          {
+            "activity": "0 Generate Data Estate",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Pause 1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Pause 2",
+        "type": "Wait",
+        "dependsOn": [
+          {
+            "activity": "reference - internal",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "waitTimeInSeconds": 60
+        }
+      },
+      {
+        "name": "inline - shop",
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "operationType": "InvokeFabricPipeline",
+          "pipelineId": "950063fe-ba26-55a8-806f-52a21b02e345",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "waitOnCompletion": true,
+          "parameters": {
+            "run_bronze": {
+              "value": "@pipeline().parameters.run_bronze",
+              "type": "Expression"
+            },
+            "run_silver": {
+              "value": "@pipeline().parameters.run_silver",
+              "type": "Expression"
+            },
+            "run_gold": {
+              "value": "@pipeline().parameters.run_gold",
+              "type": "Expression"
+            },
+            "telemetry_endpoint": {
+              "value": "@pipeline().parameters.telemetry_endpoint",
+              "type": "Expression"
+            },
+            "telemetry_key": {
+              "value": "@pipeline().parameters.telemetry_key",
+              "type": "Expression"
+            },
+            "telemetry_key_vault": {
+              "value": "@pipeline().parameters.telemetry_key_vault",
+              "type": "Expression"
+            },
+            "telemetry_key_secret": {
+              "value": "@pipeline().parameters.telemetry_key_secret",
+              "type": "Expression"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": true
+        },
+        "dependsOn": [
+          {
+            "activity": "reference - internal",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Pause 2",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Record reference - internal",
+        "type": "AppendVariable",
+        "dependsOn": [
+          {
+            "activity": "reference - internal",
+            "dependencyConditions": [
+              "Failed",
+              "Skipped"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "variableName": "failed_systems",
+          "value": "reference - internal"
+        }
+      },
+      {
+        "name": "Record inline - shop",
+        "type": "AppendVariable",
+        "dependsOn": [
+          {
+            "activity": "inline - shop",
+            "dependencyConditions": [
+              "Failed",
+              "Skipped"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "variableName": "failed_systems",
+          "value": "inline - shop"
+        }
+      },
+      {
+        "name": "Fail if a system failed",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "reference - internal",
+            "dependencyConditions": [
+              "Succeeded",
+              "Failed",
+              "Skipped"
+            ]
+          },
+          {
+            "activity": "Record reference - internal",
+            "dependencyConditions": [
+              "Succeeded",
+              "Skipped"
+            ]
+          },
+          {
+            "activity": "inline - shop",
+            "dependencyConditions": [
+              "Succeeded",
+              "Failed",
+              "Skipped"
+            ]
+          },
+          {
+            "activity": "Record inline - shop",
+            "dependencyConditions": [
+              "Succeeded",
+              "Skipped"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@greater(length(variables('failed_systems')), 0)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Systems failed",
+              "type": "Fail",
+              "typeProperties": {
+                "message": {
+                  "value": "@concat('Failed or not run: ', join(variables('failed_systems'), ', '))",
+                  "type": "Expression"
+                },
+                "errorCode": "500"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "telemetry_endpoint": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "telemetry_key": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "telemetry_key_vault": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "telemetry_key_secret": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "run_bronze": {
+        "type": "bool",
+        "defaultValue": true
+      },
+      "run_silver": {
+        "type": "bool",
+        "defaultValue": true
+      },
+      "run_gold": {
+        "type": "bool",
+        "defaultValue": true
+      },
+      "generate_estate_first": {
+        "type": "bool",
+        "defaultValue": false
+      },
+      "rows_per_table": {
+        "type": "string",
+        "defaultValue": "100"
+      },
+      "entities": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "rows_per_entity": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "mode": {
+        "type": "string",
+        "defaultValue": "seed"
+      },
+      "windows_on_empty": {
+        "type": "string",
+        "defaultValue": "48"
+      },
+      "history_minutes": {
+        "type": "string",
+        "defaultValue": "2880"
+      },
+      "max_windows": {
+        "type": "string",
+        "defaultValue": "48"
+      },
+      "new_parent_ratio": {
+        "type": "string",
+        "defaultValue": "0.1"
+      },
+      "loop_interval_minutes": {
+        "type": "string",
+        "defaultValue": "0"
+      },
+      "max_run_minutes": {
+        "type": "string",
+        "defaultValue": "60"
+      },
+      "domains": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "systems": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
+    "variables": {
+      "failed_systems": {
+        "type": "Array"
+      }
+    }
+  }
+}
