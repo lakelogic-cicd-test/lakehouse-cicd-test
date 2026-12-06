@@ -1,0 +1,152 @@
+version: 1.0.0
+
+info:
+  title: Gold — Fact Orders
+  target_layer: gold
+  description: 'grain: one row per order'
+  table_name: '{gold_layer}_fact_orders'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: order_id
+    type: string
+    required: true
+    description: The unique number that identifies each order, used to reference and
+      look up an order across reports and systems.
+  - name: order_value
+    type: decimal
+    required: false
+  - name: order_status
+    type: string
+    required: false
+    description: Where the order currently sits in the fulfilment process, such as
+      placed, shipped or cancelled, so teams can track progress.
+  - name: currency
+    type: string
+    required: false
+    description: The currency the order was priced in, so order amounts are read,
+      compared and reported correctly.
+  - name: placed_at
+    type: timestamp
+    required: false
+    description: When the customer placed the order, used for sales trends and timing
+      analysis.
+  - name: customer_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_customers
+      column: customers_sk
+    description: Surrogate key of gold_dim_customers, looked up as of placed_at; '-1'
+      when the dimension does not know the row.
+  - name: order_status_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_order_status
+      column: order_status_sk
+    description: Surrogate key of gold_dim_order_status, looked up on its business
+      key; '-1' when the dimension does not know the row.
+  - name: currency_sk
+    type: string
+    required: true
+    foreign_key:
+      contract: gold_dim_currency
+      column: currency_sk
+    description: Surrogate key of gold_dim_currency, looked up on its business key;
+      '-1' when the dimension does not know the row.
+  - name: system
+    type: string
+    required: true
+    description: Source system this row came from
+
+dataset: gold_fact_orders
+
+primary_key:
+- order_id
+
+quality:
+  dataset_rules:
+  - unique:
+      columns:
+      - order_id
+      name: order_id_unique
+      category: uniqueness
+      description: No two rows share the same order_id.
+  - name: customer_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE customer_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose customer_sk fell back to the unknown member — the dimension
+      did not know them when this fact ran.
+  - name: order_status_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE order_status_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose order_status_sk fell back to the unknown member — the
+      dimension did not know them when this fact ran.
+  - name: currency_sk_unknown_member_rows
+    sql: SELECT COUNT(*) FROM {dataset} WHERE currency_sk = '-1'
+    must_be_less_than: 1
+    severity: warning
+    category: consistency
+    description: Rows whose currency_sk fell back to the unknown member — the dimension
+      did not know them when this fact ran.
+
+transformations:
+- phase: pre
+  sql: |-
+    SELECT
+      r.order_id,
+      r.order_status,
+      r.currency,
+      r.placed_at,
+      r.order_total AS order_value,
+      COALESCE(d1.customers_sk, '-1') AS customer_sk,
+      COALESCE(d2.order_status_sk, '-1') AS order_status_sk,
+      COALESCE(d3.currency_sk, '-1') AS currency_sk
+    FROM source r
+    LEFT JOIN gold_dim_customers d1
+      ON  r.customer_id = d1.customer_id
+      AND r.placed_at >= d1.effective_from
+      AND r.placed_at < COALESCE(d1.effective_to, CAST('9999-12-31 00:00:00' AS TIMESTAMP))
+    LEFT JOIN gold_dim_order_status d2
+      ON  r.order_status = d2.order_status
+    LEFT JOIN gold_dim_currency d3
+      ON  r.currency = d3.currency
+- phase: pre
+  derive:
+    field: system
+    sql: '''shop'''
+
+links:
+- name: gold_dim_customers
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_customers
+- name: gold_dim_order_status
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_order_status
+- name: gold_dim_currency
+  type: table
+  path: table:{domain_catalog}.{gold_layer}_dim_currency
+
+materialization:
+  strategy: append
+  fact:
+    type: transaction
+
+source:
+  type: table
+  path: table:{domain_catalog}.{silver_layer}_shop_orders
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

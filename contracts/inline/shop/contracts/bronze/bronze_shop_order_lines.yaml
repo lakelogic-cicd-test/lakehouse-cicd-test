@@ -1,0 +1,67 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Shop Order Lines
+  target_layer: bronze
+  description: 'Each record captures one line of a customer purchase from the shop
+    system, tying a product to the order it was bought on, the quantity ordered and
+    the unit price charged at the time, with the discount applied recorded alongside
+    it. Prices and discounts are held per line so historic orders keep their original
+    money values when catalogue prices change, and a last-changed timestamp shows
+    when a line was amended in the source. Next: you save this description to the
+    catalogue entry.'
+  table_name: '{bronze_layer}_shop_order_lines'
+  domain: inline
+  system: shop
+
+model:
+  fields:
+  - name: order_line_id
+    type: integer
+    description: Unique identifier for each individual line on a shop order. Lets
+      you track a single item purchased without confusing it with the rest of the
+      order.
+  - name: order_id
+    type: integer
+    description: The order this line belongs to, grouping related line items into
+      one customer purchase. Use it to total up everything bought together.
+  - name: product_id
+    type: integer
+    description: The product the customer bought on this line. Links the sale back
+      to the catalogue item for reporting on what sells.
+  - name: quantity
+    type: integer
+    description: How many units of the product the customer ordered on this line.
+      Drives volume reporting and fulfilment quantities.
+  - name: unit_price
+    type: decimal
+    description: The price charged for one unit of the product at the time of the
+      order. Kept per line so historic orders stay accurate if prices later change.
+  - name: discount_amount
+    type: decimal
+    description: The money taken off this line, such as a promotion or negotiated
+      reduction. Shows how much margin was given away on the sale.
+  - name: updated_at
+    type: timestamp
+    description: When this order line was last changed in the source system. Useful
+      for spotting recent amendments and refreshing downstream reporting.
+
+source:
+  type: landing
+  path: '{landing_root}/order_lines'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- order_line_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+dataset: bronze_shop_order_lines
+
+compliance:
+  sensitivity: Internal

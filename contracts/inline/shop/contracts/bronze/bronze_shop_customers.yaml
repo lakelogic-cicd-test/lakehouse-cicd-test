@@ -1,0 +1,87 @@
+version: 1.0.0
+
+info:
+  title: Bronze — Shop Customers
+  target_layer: bronze
+  description: Customer records captured in the shop system, one per person, each
+    carrying a unique number that ties orders and activity back to the right individual.
+    Names and email addresses are held unmasked, so these should be treated as sensitive
+    personal data, alongside the customer's country for regional reporting, tax and
+    shipping, and whether they have agreed to receive marketing. Creation and last-change
+    timestamps show when a record first appeared and when contact details or preferences
+    were most recently updated.
+  table_name: '{bronze_layer}_shop_customers'
+  domain: inline
+  system: shop
+
+model:
+  fields:
+  - name: customer_id
+    type: integer
+    description: Unique number identifying each shop customer, used to connect orders
+      and activity to the right person.
+  - name: email
+    type: string
+    pii: true
+    classification: email
+    description: The customer's email address used for order confirmations and marketing
+      messages. It is held unmasked, so it should be treated as sensitive personal
+      data.
+  - name: first_name
+    type: string
+    pii: true
+    classification: person_name
+    description: The customer's given name, used to personalise greetings and communications.
+  - name: last_name
+    type: string
+    pii: true
+    classification: person_name
+    description: The customer's family name, used with the first name to identify
+      them in correspondence and records.
+  - name: country_code
+    type: string
+    description: The country the customer is based in, used for regional reporting,
+      tax and shipping decisions.
+  - name: marketing_opt_in
+    type: boolean
+    description: Whether the customer has agreed to receive marketing messages, which
+      determines who may be included in campaigns.
+  - name: created_at
+    type: timestamp
+    description: The date and time the customer record was first created in the shop
+      system.
+  - name: updated_at
+    type: timestamp
+    description: The date and time the customer record was last changed, useful for
+      spotting recent updates to contact details or preferences.
+
+source:
+  type: landing
+  path: '{landing_root}/customers'
+  format: parquet
+  partition:
+    format: y_%Y/m_%m/d_%d/h_%H
+  load_mode: incremental
+  watermark_strategy: pipeline_log
+
+primary_key:
+- customer_id
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+quality:
+  row_rules:
+  - name: country_code_partition_not_null
+    sql: country_code IS NOT NULL
+    category: completeness
+    description: country_code is always present (never null).
+
+materialization:
+  partition_by:
+  - country_code
+
+dataset: bronze_shop_customers
+
+compliance:
+  sensitivity: PII

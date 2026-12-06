@@ -1,0 +1,120 @@
+version: 1.0.0
+
+info:
+  title: Silver — Shop Orders
+  target_layer: silver
+  description: Each record captures a single order with its order number, the customer
+    it belongs to, where it currently sits in fulfilment, the currency it was priced
+    in and the total value of the order, so revenue and sales can be reported and
+    reconciled. It also carries the moment the order was placed and when the record
+    was last changed, supporting sales trend and timing analysis. The data originates
+    from the shop system and arrives by way of the bronze orders data; every field
+    is required to be populated, so customer, status, currency, amount and both timestamps
+    are expected to be present on each order.
+  table_name: '{silver_layer}_shop_orders'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: order_id
+    type: string
+    required: true
+    description: The unique number that identifies each order, used to reference and
+      look up an order across reports and systems.
+  - name: customer_id
+    type: string
+    required: true
+    description: Identifies the customer who placed the order, linking the order back
+      to that customer's record.
+  - name: order_status
+    type: string
+    required: true
+    description: Where the order currently sits in the fulfilment process, such as
+      placed, shipped or cancelled, so teams can track progress.
+  - name: currency
+    type: string
+    required: true
+    description: The currency the order was priced in, so order amounts are read,
+      compared and reported correctly.
+  - name: order_total
+    type: decimal
+    required: true
+    description: The total value of the order, used for revenue reporting, reconciliation
+      and sales analysis.
+    min: 0.0
+    max: 1000000.0
+  - name: placed_at
+    type: timestamp
+    required: true
+    description: When the customer placed the order, used for sales trends and timing
+      analysis.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: When the order record was last changed, showing how current the information
+      is.
+
+primary_key:
+- order_id
+
+quality:
+  row_rules:
+  - name: customer_id_not_null
+    sql: customer_id IS NOT NULL
+    category: completeness
+    description: customer_id is always present (never null).
+  - name: order_status_not_null
+    sql: order_status IS NOT NULL
+    category: completeness
+    description: order_status is always present (never null).
+  - name: currency_not_null
+    sql: currency IS NOT NULL
+    category: completeness
+    description: currency is always present (never null).
+  - name: order_total_not_null
+    sql: order_total IS NOT NULL
+    category: completeness
+    description: order_total is always present (never null).
+  - name: placed_at_not_null
+    sql: placed_at IS NOT NULL
+    category: completeness
+    description: placed_at is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: order_id_not_null
+    sql: order_id IS NOT NULL
+    category: completeness
+    description: order_id is always present (never null).
+  - name: order_total_range_min
+    sql: order_total IS NULL OR order_total >= 0
+    category: validity
+    description: order_total is at least 0 when present.
+  - name: order_total_range_max
+    sql: order_total IS NULL OR order_total <= 1000000
+    category: validity
+    description: order_total is at most 1000000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - order_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_shop_orders
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_shop_orders
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

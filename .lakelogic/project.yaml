@@ -2,8 +2,8 @@
 # was delivered from, so "Upgrade a LakeLogic estate" can continue that project.
 # It holds no secret. Keep it, or the next upgrade starts a new project.
 schema: lakelogic.project/v1
-project_id: proj-7612df91539541ac
-project_name: Shop Lakehouse
-revision: chv1:acff29bddcb26ce849cd3784491e24e10fee163d3478c91ee9663e0df8874d27
-seal: sha256:02c57fdcdff6a436a43e92ba4bcd9547b44f052b3eb468480a39f6f1555125fb
-snapshot: snap-02e821b19aef45e9
+project_id: proj-795c4938fabe423c
+project_name: Shop Lakehouse Fabric
+revision: chv1:ccdd3db25b134aba682fa2a115c7d74be11588c467eb6cd0efc539276ade20de
+seal: sha256:75973a43f9497e9d7ebeb426cff91aeae197b8f4014afb624a154a4f7e70901e
+snapshot: snap-8cc9fbc976194e70

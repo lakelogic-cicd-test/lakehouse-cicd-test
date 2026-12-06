@@ -1,42 +1,42 @@
 {
-  "approval_seal": "sha256:02c57fdcdff6a436a43e92ba4bcd9547b44f052b3eb468480a39f6f1555125fb",
+  "approval_seal": "sha256:75973a43f9497e9d7ebeb426cff91aeae197b8f4014afb624a154a4f7e70901e",
   "deployment_targets": {
     "environments": {
       "dev": {
-        "compute": "serverless",
+        "compute": null,
         "container": "shop_dev",
         "engine_version": "2.9.2",
         "engine_wheel": null,
-        "landing_root": "/Volumes/shop_dev/files/landing/{domain}/{system}",
-        "log_root": "/Volumes/shop_dev/nondelta/lakelogic_logs",
-        "project_root": "/Workspace/Shared/shop_lakehouse/dev",
+        "landing_root": "Files/landing_{domain}/{system}",
+        "log_root": "/lakehouse/default/Files/lakelogic_logs",
+        "project_root": "shop_dev",
         "secret_name": null,
         "secret_scope": null
       },
       "prod": {
-        "compute": "serverless",
+        "compute": null,
         "container": "shop_prod",
         "engine_version": "2.9.2",
         "engine_wheel": null,
-        "landing_root": "/Volumes/shop_prod/files/landing/{domain}/{system}",
-        "log_root": "/Volumes/shop_prod/nondelta/lakelogic_logs",
-        "project_root": "/Workspace/Shared/shop_lakehouse/prod",
+        "landing_root": "Files/landing_{domain}/{system}",
+        "log_root": "/lakehouse/default/Files/lakelogic_logs",
+        "project_root": "shop_prod",
         "secret_name": null,
         "secret_scope": null
       }
     },
-    "platform": "databricks",
+    "platform": "fabric",
     "unset_environments": [
       "staging"
     ]
   },
-  "design_snapshot_id": "snap-02e821b19aef45e9",
+  "design_snapshot_id": "snap-8cc9fbc976194e70",
   "engine_version": "2.9.4",
   "kind": "lakelogic-project-download",
-  "platform": "databricks",
-  "project_file_count": 50,
-  "project_name": "Shop Lakehouse",
-  "revision_hash": "chv1:acff29bddcb26ce849cd3784491e24e10fee163d3478c91ee9663e0df8874d27",
+  "platform": "fabric",
+  "project_file_count": 70,
+  "project_name": "Shop Lakehouse Fabric",
+  "revision_hash": "chv1:ccdd3db25b134aba682fa2a115c7d74be11588c467eb6cd0efc539276ade20de",
   "saas_version": "0.1.0",
   "statement": "downloaded \u2014 not delivered; not tracked as a delivery"
 }

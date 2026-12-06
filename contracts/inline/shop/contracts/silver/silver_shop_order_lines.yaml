@@ -1,0 +1,131 @@
+version: 1.0.0
+
+info:
+  title: Silver — Shop Order Lines
+  target_layer: silver
+  description: Each record captures a single product bought as part of a shop order,
+    showing how many units were ordered, the price charged per unit at the time of
+    purchase, and any money discounted off the line, so that historic sales stay accurate
+    even when prices or promotions later change. Order and product identifiers tie
+    each line back to the customer purchase it belongs to and to the catalogue item
+    sold, while a source timestamp shows when the line was last amended. The content
+    originates in the shop system's order lines and is supplied through the existing
+    upstream order lines feed.
+  table_name: '{silver_layer}_shop_order_lines'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: order_line_id
+    type: string
+    required: true
+    description: Unique identifier for each individual line on a shop order. Lets
+      you track a single item purchased without confusing it with the rest of the
+      order.
+  - name: order_id
+    type: string
+    required: true
+    description: The order this line belongs to, grouping related line items into
+      one customer purchase. Use it to total up everything bought together.
+  - name: product_id
+    type: string
+    required: true
+    description: The product the customer bought on this line. Links the sale back
+      to the catalogue item for reporting on what sells.
+  - name: quantity
+    type: integer
+    required: true
+    description: How many units of the product the customer ordered on this line.
+      Drives volume reporting and fulfilment quantities.
+    min: 1.0
+    max: 10000.0
+  - name: unit_price
+    type: decimal(10,2)
+    required: true
+    description: The price charged for one unit of the product at the time of the
+      order. Kept per line so historic orders stay accurate if prices later change.
+    min: 0.0
+    max: 100000.0
+  - name: discount_amount
+    type: decimal(10,2)
+    required: true
+    description: The money taken off this line, such as a promotion or negotiated
+      reduction. Shows how much margin was given away on the sale.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: When this order line was last changed in the source system. Useful
+      for spotting recent amendments and refreshing downstream reporting.
+
+primary_key:
+- order_line_id
+
+quality:
+  row_rules:
+  - name: order_id_not_null
+    sql: order_id IS NOT NULL
+    category: completeness
+    description: order_id is always present (never null).
+  - name: product_id_not_null
+    sql: product_id IS NOT NULL
+    category: completeness
+    description: product_id is always present (never null).
+  - name: quantity_not_null
+    sql: quantity IS NOT NULL
+    category: completeness
+    description: quantity is always present (never null).
+  - name: unit_price_not_null
+    sql: unit_price IS NOT NULL
+    category: completeness
+    description: unit_price is always present (never null).
+  - name: discount_amount_not_null
+    sql: discount_amount IS NOT NULL
+    category: completeness
+    description: discount_amount is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: order_line_id_not_null
+    sql: order_line_id IS NOT NULL
+    category: completeness
+    description: order_line_id is always present (never null).
+  - name: quantity_range_min
+    sql: quantity IS NULL OR quantity >= 1
+    category: validity
+    description: quantity is at least 1 when present.
+  - name: quantity_range_max
+    sql: quantity IS NULL OR quantity <= 10000
+    category: validity
+    description: quantity is at most 10000 when present.
+  - name: unit_price_range_min
+    sql: unit_price IS NULL OR unit_price >= 0
+    category: validity
+    description: unit_price is at least 0 when present.
+  - name: unit_price_range_max
+    sql: unit_price IS NULL OR unit_price <= 100000
+    category: validity
+    description: unit_price is at most 100000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - order_line_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_shop_order_lines
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_shop_order_lines
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal

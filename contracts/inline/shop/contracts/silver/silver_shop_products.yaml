@@ -1,0 +1,119 @@
+version: 1.0.0
+
+info:
+  title: Silver — Shop Products
+  target_layer: silver
+  description: A catalogue of the products the shop sells, each identified by a business
+    SKU code that distinguishes variants such as size or pack, alongside the customer-facing
+    name and the category group it is merchandised under. Unit price is recorded in
+    the shop's selling currency, together with a flag for whether an item is currently
+    offered for sale and a timestamp of when the record last changed in the source
+    system. The records come from the shop system's own product data, with inactive
+    products kept for history rather than removed.
+  table_name: '{silver_layer}_shop_products'
+  system: shop
+  domain: inline
+
+model:
+  fields:
+  - name: product_id
+    type: string
+    required: true
+    description: Unique identifier for each product in the shop catalogue; used to
+      link a product to its orders, stock and pricing records.
+  - name: sku
+    type: string
+    required: true
+    description: The stock keeping unit code the business uses to identify this exact
+      product variant, including differences such as size or pack.
+  - name: product_name
+    type: string
+    required: true
+    description: The customer-facing name of the product as it appears in listings,
+      invoices and orders.
+  - name: category
+    type: string
+    required: true
+    description: The product group this item is sold under; used for merchandising,
+      browsing and category-level sales reporting.
+  - name: unit_price
+    type: decimal(10,2)
+    required: true
+    description: The price charged for a single unit of the product, in the shop's
+      selling currency.
+    min: 0.0
+    max: 100000.0
+  - name: is_active
+    type: boolean
+    required: true
+    description: Whether the product is currently offered for sale; inactive products
+      are retained for history but not sold.
+  - name: updated_at
+    type: timestamp
+    required: true
+    description: When the product record was last changed in the source system; used
+      to judge freshness and spot changes.
+
+primary_key:
+- product_id
+
+quality:
+  row_rules:
+  - name: sku_not_null
+    sql: sku IS NOT NULL
+    category: completeness
+    description: sku is always present (never null).
+  - name: product_name_not_null
+    sql: product_name IS NOT NULL
+    category: completeness
+    description: product_name is always present (never null).
+  - name: category_not_null
+    sql: category IS NOT NULL
+    category: completeness
+    description: category is always present (never null).
+  - name: unit_price_not_null
+    sql: unit_price IS NOT NULL
+    category: completeness
+    description: unit_price is always present (never null).
+  - name: is_active_not_null
+    sql: is_active IS NOT NULL
+    category: completeness
+    description: is_active is always present (never null).
+  - name: updated_at_not_null
+    sql: updated_at IS NOT NULL
+    category: completeness
+    description: updated_at is always present (never null).
+  - name: product_id_not_null
+    sql: product_id IS NOT NULL
+    category: completeness
+    description: product_id is always present (never null).
+  - name: unit_price_range_min
+    sql: unit_price IS NULL OR unit_price >= 0
+    category: validity
+    description: unit_price is at least 0 when present.
+  - name: unit_price_range_max
+    sql: unit_price IS NULL OR unit_price <= 100000
+    category: validity
+    description: unit_price is at most 100000 when present.
+
+transformations:
+- deduplicate:
+    by:
+    - product_id
+    sort_by:
+    - updated_at
+    order: desc
+
+dataset: silver_shop_products
+
+source:
+  type: table
+  path: table:{domain_catalog}.{bronze_layer}_shop_products
+  load_mode: incremental
+  watermark_field: _lakelogic_processed_at
+
+metadata:
+  run_log_table: '{domain_catalog}.lakelogic_run_log'
+
+compliance:
+  sensitivity: Internal
