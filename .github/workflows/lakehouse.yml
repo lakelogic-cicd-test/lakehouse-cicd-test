@@ -14,16 +14,22 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install lakelogic
-      - run: python platform/fabric/olc/validate_contracts.py
+          python-version: "3.11"
+      - name: Validate the contracts, registry, job code and state machines
+        run: |
+          version=$(python -c "import json; print(json.load(open('platform/glue/deploy/project.json'))['lakelogic_version'])")
+          python -m pip install --disable-pip-version-check "lakelogic==$version"
+          lakelogic registry validate contracts
+          find contracts -name '*.yaml' ! -name '_*' -print0 | xargs -0 -n1 -P4 lakelogic validate -c
+          python -m py_compile platform/glue/deploy/deploy.py platform/glue/runtime/*.py
+          python -c "import glob, json; [json.load(open(f)) for f in glob.glob('platform/glue/state_machines/**/*.json', recursive=True)]"
   secret-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       # The gitleaks CLI directly: the gitleaks-action wrapper needs a paid licence for orgs.
@@ -40,36 +46,31 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      FABRIC_WORKSPACE: ${{ vars.FABRIC_WORKSPACE }}
-      FABRIC_LAKEHOUSE: ${{ vars.FABRIC_LAKEHOUSE }}
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
     concurrency: deploy-dev
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Deploy to the dev Fabric workspace
+      - uses: actions/checkout@v5
+      - name: Check the dev environment is set up
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
-          if [ -z "${AZURE_CLIENT_SECRET:-}" ]; then
-            AZURE_FEDERATED_TOKEN=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | python -c "import json,sys; print(json.load(sys.stdin)['value'])")
-          fi
           missing=""
-          for v in AZURE_TENANT_ID AZURE_CLIENT_ID FABRIC_WORKSPACE FABRIC_LAKEHOUSE; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+          for v in AWS_ROLE_ARN AWS_REGION; do [ -n "${!v:-}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then
             echo "The dev environment is not set up: missing$missing. Nothing was deployed."
             exit 1
           fi
-          if [ -n "${AZURE_CLIENT_SECRET:-}" ] && [ "${AZURE_CLIENT_SECRET#\$(}" = "${AZURE_CLIENT_SECRET}" ]; then
-            az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" --allow-no-subscriptions --output none
-          else
-            az login --service-principal -u "$AZURE_CLIENT_ID" --federated-token "$AZURE_FEDERATED_TOKEN" --tenant "$AZURE_TENANT_ID" --allow-no-subscriptions --output none
-          fi
-          python -m pip install --disable-pip-version-check pyyaml requests
-          python platform/fabric/deploy.py --workspace "$FABRIC_WORKSPACE" --lakehouse "$FABRIC_LAKEHOUSE" --environment dev
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy to dev (Glue job, state machines, schedules)
+        run: |
+          python -m pip install --disable-pip-version-check boto3
+          python platform/glue/deploy/deploy.py --step app --env dev
   deploy-prod:
     needs: [validate, secret-scan]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -78,33 +79,28 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      FABRIC_WORKSPACE: ${{ vars.FABRIC_WORKSPACE }}
-      FABRIC_LAKEHOUSE: ${{ vars.FABRIC_LAKEHOUSE }}
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
     concurrency: deploy-prod
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Deploy to the prod Fabric workspace
+      - uses: actions/checkout@v5
+      - name: Check the prod environment is set up
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
         run: |
-          if [ -z "${AZURE_CLIENT_SECRET:-}" ]; then
-            AZURE_FEDERATED_TOKEN=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | python -c "import json,sys; print(json.load(sys.stdin)['value'])")
-          fi
           missing=""
-          for v in AZURE_TENANT_ID AZURE_CLIENT_ID FABRIC_WORKSPACE FABRIC_LAKEHOUSE; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+          for v in AWS_ROLE_ARN AWS_REGION; do [ -n "${!v:-}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then
             echo "The prod environment is not set up: missing$missing. Nothing was deployed."
             exit 1
           fi
-          if [ -n "${AZURE_CLIENT_SECRET:-}" ] && [ "${AZURE_CLIENT_SECRET#\$(}" = "${AZURE_CLIENT_SECRET}" ]; then
-            az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" --allow-no-subscriptions --output none
-          else
-            az login --service-principal -u "$AZURE_CLIENT_ID" --federated-token "$AZURE_FEDERATED_TOKEN" --tenant "$AZURE_TENANT_ID" --allow-no-subscriptions --output none
-          fi
-          python -m pip install --disable-pip-version-check pyyaml requests
-          python platform/fabric/deploy.py --workspace "$FABRIC_WORKSPACE" --lakehouse "$FABRIC_LAKEHOUSE" --environment prod
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy to prod (Glue job, state machines, schedules)
+        run: |
+          python -m pip install --disable-pip-version-check boto3
+          python platform/glue/deploy/deploy.py --step app --env prod

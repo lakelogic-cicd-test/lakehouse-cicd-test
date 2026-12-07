@@ -18,11 +18,15 @@ stages:
           - checkout: self
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: "3.12"
-          - script: pip install lakelogic
-            displayName: Install the validator
-          - script: python platform/fabric/olc/validate_contracts.py
-            displayName: Validate
+              versionSpec: "3.11"
+          - script: |
+              version=$(python -c "import json; print(json.load(open('platform/glue/deploy/project.json'))['lakelogic_version'])")
+              python -m pip install --disable-pip-version-check "lakelogic==$version"
+              lakelogic registry validate contracts
+              find contracts -name '*.yaml' ! -name '_*' -print0 | xargs -0 -n1 -P4 lakelogic validate -c
+              python -m py_compile platform/glue/deploy/deploy.py platform/glue/runtime/*.py
+              python -c "import glob, json; [json.load(open(f)) for f in glob.glob('platform/glue/state_machines/**/*.json', recursive=True)]"
+            displayName: Validate the contracts, registry, job code and state machines
       - job: secret_scan
         pool:
           vmImage: ubuntu-latest

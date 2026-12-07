@@ -127,7 +127,7 @@ source:
 
 external_logic:
   type: python
-  engine: spark
+  engine: polars
   path: ../../_generators/dim_date.py
   entrypoint: run
   args:

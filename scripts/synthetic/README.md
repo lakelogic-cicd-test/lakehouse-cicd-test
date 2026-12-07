@@ -2,7 +2,7 @@
 
 Source: lakehouse design bp:snap-8cc9fbc976194e70 r1
 Generated at: revision:see .lakelogic/project.yaml seal:see .lakelogic/project.yaml
-Generator: lakelogic DataGenerator v2.9.4
+Generator: lakelogic DataGenerator v2.9.2
 
 ## Fidelity profile: contract-derived
 
