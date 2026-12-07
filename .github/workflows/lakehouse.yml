@@ -18,14 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate the contracts, registry, job code and state machines
+      - name: Validate the contracts, registry, job code and orchestration
         run: |
-          version=$(python -c "import json; print(json.load(open('platform/glue/deploy/project.json'))['lakelogic_version'])")
+          version=$(python -c "import json; print(json.load(open('platform/dataproc/deploy/project.json'))['lakelogic_version'])")
           python -m pip install --disable-pip-version-check "lakelogic==$version"
           lakelogic registry validate contracts
           find contracts -name '*.yaml' ! -name '_*' -print0 | xargs -0 -n1 -P4 lakelogic validate -c
-          python -m py_compile platform/glue/deploy/deploy.py platform/glue/runtime/*.py
-          python -c "import glob, json; [json.load(open(f)) for f in glob.glob('platform/glue/state_machines/**/*.json', recursive=True)]"
+          python -m py_compile platform/dataproc/deploy/deploy.py platform/dataproc/runtime/*.py
+          python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('platform/dataproc/workflows/**/*.yaml', recursive=True)]"
   secret-scan:
     runs-on: ubuntu-latest
     steps:
@@ -51,26 +51,25 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check the dev environment is set up
         env:
-          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-          AWS_REGION: ${{ vars.AWS_REGION }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
         run: |
           missing=""
-          for v in AWS_ROLE_ARN AWS_REGION; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+          for v in GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT; do [ -n "${!v:-}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then
             echo "The dev environment is not set up: missing$missing. Nothing was deployed."
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: google-github-actions/auth@v2
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Deploy to dev (Glue job, state machines, schedules)
-        run: |
-          python -m pip install --disable-pip-version-check boto3
-          python platform/glue/deploy/deploy.py --step app --env dev
+      - name: Deploy to dev (Dataproc image, workflows, schedules)
+        run: python platform/dataproc/deploy/deploy.py --step app --env dev
   deploy-prod:
     needs: [validate, secret-scan]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -84,23 +83,22 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check the prod environment is set up
         env:
-          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-          AWS_REGION: ${{ vars.AWS_REGION }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
         run: |
           missing=""
-          for v in AWS_ROLE_ARN AWS_REGION; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+          for v in GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT; do [ -n "${!v:-}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then
             echo "The prod environment is not set up: missing$missing. Nothing was deployed."
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: google-github-actions/auth@v2
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Deploy to prod (Glue job, state machines, schedules)
-        run: |
-          python -m pip install --disable-pip-version-check boto3
-          python platform/glue/deploy/deploy.py --step app --env prod
+      - name: Deploy to prod (Dataproc image, workflows, schedules)
+        run: python platform/dataproc/deploy/deploy.py --step app --env prod

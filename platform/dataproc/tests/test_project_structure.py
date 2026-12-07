@@ -56,21 +56,16 @@ def test_registry_loads_and_resolves(path, monkeypatch):
     assert len(registry.get_active_contracts()) == len(declared), "a registered contract could not be loaded"
 
 
-def _machines():
-    import json
-
-    return {p.stem: (p.parent.name, json.loads(p.read_text(encoding="utf-8")))
-            for p in (ROOT / "state_machines").glob("*/*.json")}
+def _workflows():
+    return {p.stem: (p.parent.name, yaml.safe_load(p.read_text(encoding="utf-8")))
+            for p in (ROOT / "workflows").glob("*/*.yaml")}
 
 
 def _run_args(node):
-    """Every static `--ll_args` list a state machine starts the Glue job with."""
-    import json
-
+    """Every `run_job` argument list in a workflow, however deeply its steps nest."""
     if isinstance(node, dict):
-        args = (node.get("Parameters") or {}).get("Arguments") or {}
-        if "--ll_args" in args:
-            yield json.loads(args["--ll_args"])
+        if node.get("call") == "run_job":
+            yield node["args"]["args"]
         for value in node.values():
             yield from _run_args(value)
     elif isinstance(node, list):
@@ -78,20 +73,20 @@ def _run_args(node):
             yield from _run_args(value)
 
 
-def test_every_state_machine_is_filed_in_its_group():
-    for stem, (group, _doc) in _machines().items():
+def test_every_workflow_is_filed_in_its_group():
+    for stem, (group, _doc) in _workflows().items():
         assert group == OPERATIONAL.get(stem, "data"), stem
 
 
-def test_every_system_has_a_state_machine_and_the_mesh_runs_it():
-    machines = _machines()
-    mesh = [a for a in _run_args(machines["_mesh_orchestrator"][1]) if a and a[0] == "system"]
+def test_every_system_has_a_data_workflow_and_the_mesh_runs_it():
+    flows = _workflows()
+    mesh = [a for a in _run_args(flows["_mesh_orchestrator"][1]) if a and a[0] == "system"]
     for domain, system in SYSTEMS:
-        assert f"{domain}_{system}" in machines, f"{domain}/{system} has no state_machines/data file"
+        assert f"{domain}_{system}" in flows, f"{domain}/{system} has no workflows/data file"
         assert ["system", "--domain", domain, "--system", system] in mesh, f"the mesh never runs {domain}/{system}"
 
 
-def test_every_deployed_state_machine_exists():
+def test_every_deployed_workflow_exists():
     import json
 
     cfg = json.loads((ROOT / "deploy" / "project.json").read_text(encoding="utf-8"))
@@ -99,12 +94,12 @@ def test_every_deployed_state_machine_exists():
         assert (ROOT / wf["file"]).is_file(), wf["file"]
 
 
-def test_the_runtime_command_every_state_machine_names_exists():
+def test_the_runtime_command_every_workflow_names_exists():
     import ast
 
-    tree = ast.parse((ROOT / "runtime" / "commands.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "runtime" / "run.py").read_text(encoding="utf-8"))
     commands = {n.args[0].value for n in ast.walk(tree)
                 if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "add_parser"}
-    for stem, (_group, doc) in _machines().items():
+    for stem, (_group, doc) in _workflows().items():
         for args in _run_args(doc):
             assert args[0] in commands, f"{stem}: unknown command {args[0]!r}"

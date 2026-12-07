@@ -1,0 +1,103 @@
+{
+  "batch_prefix": "shop-lakehouse-fabri",
+  "catalog_layout": "single",
+  "dataproc_runtime": "2.3",
+  "environment": "dev",
+  "environments": {
+    "dev": {
+      "catalog_layout": "single",
+      "iceberg_catalog": "shop_dev",
+      "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
+      "lakelogic_version": "2.10.0",
+      "lakelogic_wheel": null,
+      "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
+      "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
+      "project": "project-02a093ed-6993-4d60-a07",
+      "region": "europe-west1",
+      "service_account": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com"
+    },
+    "prod": {
+      "catalog_layout": "single",
+      "iceberg_catalog": "shop_prod",
+      "iceberg_warehouse": "gs://lakelogic-shop-cicd-prod-02a093ed/iceberg",
+      "lakelogic_version": "2.10.0",
+      "lakelogic_wheel": null,
+      "landing_root": "gs://lakelogic-shop-cicd-prod-02a093ed/landing_{domain}/{system}",
+      "log_root": "gs://lakelogic-shop-cicd-prod-02a093ed/lakelogic_logs",
+      "project": "project-02a093ed-6993-4d60-a07",
+      "region": "europe-west1",
+      "service_account": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com"
+    }
+  },
+  "iceberg_catalog": "shop_dev",
+  "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
+  "image": "shop-lakehouse-fabric-runtime",
+  "lakelogic_extras": [
+    "polars"
+  ],
+  "lakelogic_version": "2.10.0",
+  "lakelogic_wheel": null,
+  "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
+  "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
+  "project": "project-02a093ed-6993-4d60-a07",
+  "project_name": "shop_lakehouse_fabric",
+  "region": "europe-west1",
+  "repository": "shop-lakehouse-fabric-images",
+  "run_order": [
+    {
+      "data": {
+        "seed": true,
+        "setup": true
+      },
+      "name": "pl_data_00_mesh_orchestrator"
+    }
+  ],
+  "service_account": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com",
+  "workflows": [
+    {
+      "file": "workflows/admin/_setup.yaml",
+      "name": "pl_admin_setup",
+      "schedule": null
+    },
+    {
+      "file": "workflows/admin/_maintenance.yaml",
+      "name": "pl_admin_maintenance",
+      "schedule": "0 2 * * 0"
+    },
+    {
+      "file": "workflows/data/inline_shop.yaml",
+      "name": "pl_data_inline_shop",
+      "schedule": null
+    },
+    {
+      "file": "workflows/data/reference_internal.yaml",
+      "name": "pl_data_reference_internal",
+      "schedule": null
+    },
+    {
+      "file": "workflows/data/_mesh_orchestrator.yaml",
+      "name": "pl_data_00_mesh_orchestrator",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "file": "workflows/monitor/_slo_checks.yaml",
+      "name": "pl_monitor_slo",
+      "schedule": "30 5 * * *"
+    },
+    {
+      "file": "workflows/privacy/_retention_check.yaml",
+      "name": "pl_privacy_retention",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "file": "workflows/privacy/_erasure.yaml",
+      "name": "pl_privacy_erasure",
+      "schedule": null
+    },
+    {
+      "file": "workflows/test/_synthetic_seed.yaml",
+      "name": "pl_test_synthetic_seed",
+      "schedule": null
+    }
+  ]
+}

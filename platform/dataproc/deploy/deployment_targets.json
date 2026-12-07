@@ -1,0 +1,35 @@
+{
+  "_note": "Generated from the project's deployment target in LakeLogic Deliver. Secrets are referenced by name only.",
+  "environments": {
+    "dev": {
+      "compute": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com",
+      "container": "project-02a093ed-6993-4d60-a07",
+      "engine_version": "2.10.0",
+      "engine_wheel": null,
+      "iceberg_catalog": "shop_dev",
+      "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
+      "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
+      "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
+      "project_root": "europe-west1",
+      "secret_name": null,
+      "secret_scope": null
+    },
+    "prod": {
+      "compute": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com",
+      "container": "project-02a093ed-6993-4d60-a07",
+      "engine_version": "2.10.0",
+      "engine_wheel": null,
+      "iceberg_catalog": "shop_prod",
+      "iceberg_warehouse": "gs://lakelogic-shop-cicd-prod-02a093ed/iceberg",
+      "landing_root": "gs://lakelogic-shop-cicd-prod-02a093ed/landing_{domain}/{system}",
+      "log_root": "gs://lakelogic-shop-cicd-prod-02a093ed/lakelogic_logs",
+      "project_root": "europe-west1",
+      "secret_name": null,
+      "secret_scope": null
+    }
+  },
+  "platform": "dataproc",
+  "unset_environments": [
+    "staging"
+  ]
+}
