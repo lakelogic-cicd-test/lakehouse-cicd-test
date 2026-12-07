@@ -20,12 +20,12 @@ stages:
             inputs:
               versionSpec: "3.11"
           - script: |
-              version=$(python -c "import json; print(json.load(open('platform/dataproc/deploy/project.json'))['lakelogic_version'])")
+              version=$(python -c "import json; print(json.load(open('platform/bigquery/deploy/project.json'))['lakelogic_version'])")
               python -m pip install --disable-pip-version-check "lakelogic==$version"
               lakelogic registry validate contracts
               find contracts -name '*.yaml' ! -name '_*' -print0 | xargs -0 -n1 -P4 lakelogic validate -c
-              python -m py_compile platform/dataproc/deploy/deploy.py platform/dataproc/runtime/*.py
-              python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('platform/dataproc/workflows/**/*.yaml', recursive=True)]"
+              python -m py_compile platform/bigquery/deploy/deploy.py platform/bigquery/runtime/*.py
+              python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('platform/bigquery/workflows/**/*.yaml', recursive=True)]"
             displayName: Validate the contracts, registry, job code and orchestration
       - job: secret_scan
         pool:

@@ -20,12 +20,12 @@ jobs:
           python-version: "3.11"
       - name: Validate the contracts, registry, job code and orchestration
         run: |
-          version=$(python -c "import json; print(json.load(open('platform/dataproc/deploy/project.json'))['lakelogic_version'])")
+          version=$(python -c "import json; print(json.load(open('platform/bigquery/deploy/project.json'))['lakelogic_version'])")
           python -m pip install --disable-pip-version-check "lakelogic==$version"
           lakelogic registry validate contracts
           find contracts -name '*.yaml' ! -name '_*' -print0 | xargs -0 -n1 -P4 lakelogic validate -c
-          python -m py_compile platform/dataproc/deploy/deploy.py platform/dataproc/runtime/*.py
-          python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('platform/dataproc/workflows/**/*.yaml', recursive=True)]"
+          python -m py_compile platform/bigquery/deploy/deploy.py platform/bigquery/runtime/*.py
+          python -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('platform/bigquery/workflows/**/*.yaml', recursive=True)]"
   secret-scan:
     runs-on: ubuntu-latest
     steps:
@@ -68,8 +68,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Deploy to dev (Dataproc image, workflows, schedules)
-        run: python platform/dataproc/deploy/deploy.py --step app --env dev
+      - name: Deploy to dev (BigQuery image, workflows, schedules)
+        run: python platform/bigquery/deploy/deploy.py --step app --env dev
   deploy-prod:
     needs: [validate, secret-scan]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -100,5 +100,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Deploy to prod (Dataproc image, workflows, schedules)
-        run: python platform/dataproc/deploy/deploy.py --step app --env prod
+      - name: Deploy to prod (BigQuery image, workflows, schedules)
+        run: python platform/bigquery/deploy/deploy.py --step app --env prod
