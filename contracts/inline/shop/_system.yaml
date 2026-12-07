@@ -25,10 +25,10 @@ quarantine:
   mode: append
 
 storage:
-  domain_catalog: glue.{catalog}_{domain}
-  quarantine_root: glue.{catalog}_{domain}
+  domain_catalog: '{catalog}.{domain}'
+  quarantine_root: '{catalog}.{domain}'
   quarantine_table_name: quarantine_{table}
-  contract_root: /tmp/lakelogic/contracts/{domain}/{system}
+  contract_root: /opt/lakelogic/contracts/{domain}/{system}
   landing_root: '{landing_path}'
   log_root: '{log_path}'
 
@@ -70,13 +70,13 @@ server:
 environments:
   dev:
     catalog: shop_dev
-    project_root: eu-west-2
-    landing_path: s3://lakelogic-shop-cicd-dev-206193621776/landing_{domain}/{system}
-    log_path: s3://lakelogic-shop-cicd-dev-206193621776/lakelogic_logs
+    project_root: europe-west1
+    landing_path: gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}
+    log_path: gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs
   prod:
-    project_root: eu-west-2
-    landing_path: s3://lakelogic-shop-cicd-prod-206193621776/landing_{domain}/{system}
-    log_path: s3://lakelogic-shop-cicd-prod-206193621776/lakelogic_logs
+    project_root: europe-west1
+    landing_path: gs://lakelogic-shop-cicd-prod-02a093ed/landing_{domain}/{system}
+    log_path: gs://lakelogic-shop-cicd-prod-02a093ed/lakelogic_logs
     catalog: shop_prod
 
 contracts:

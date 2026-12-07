@@ -1,4 +1,4 @@
-"""Every command a Glue job run can perform (``run.py`` unpacks the bundle, then calls ``main``).
+"""The one entry point of every Dataproc batch: each scheduled job runs a command here.
 
     run.py system --domain marketplace --system rideflow     # bronze -> silver -> gold
     run.py setup                                             # an Iceberg namespace per root
@@ -7,9 +7,10 @@
     run.py erasure --subject-column rider_id --subject-ids R1,R2 [--execute --confirm ERASE --case-ref C-1]
     run.py slo | retention
 
-Settings come from ``deploy/project.json`` (:mod:`runtime.project`) and ``LAKELOGIC_ENV``. A
-command that fails exits non-zero, so the job run fails and the state machine that ran it says
-which system.
+The batch runs inside this project's image (``platform/dataproc/Dockerfile``), so the
+contracts and this runtime are at ``/opt/lakelogic``. Settings come from
+``deploy/project.json`` (:mod:`runtime.project`) and ``LAKELOGIC_ENV``. A command that fails
+exits non-zero, so the batch fails and the workflow that ran it says which system.
 """
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from runtime import project
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # platform/dataproc, for `runtime`
+
+from runtime import project  # noqa: E402
 
 LAYERS = ("bronze", "silver", "gold")
 
@@ -91,33 +94,34 @@ def cmd_setup(args) -> int:
 
 
 def cmd_seed(args) -> int:
-    """Synthetic landing files for each system, written to its landing root in S3."""
-    import boto3
+    """Synthetic landing files for each system, written to its landing root in Cloud Storage."""
+    from google.cloud import storage
 
     from runtime.synthetic_seed import seed_bronze_estate
 
     cfg = project.settings()
     env = cfg["environment"]
     targets = ([tuple(s.split("/", 1)) for s in args.systems.split(",") if s] if args.systems else _all_systems())
-    s3 = boto3.client("s3", region_name=cfg["region"])
+    client = storage.Client(project=cfg["project"])
     failed = []
     for domain, system in targets:
         sys_yaml = str(_system_yaml(domain, system))
         try:
             landing = str(_registry(domain, system, env).storage.landing_root or "")
-            if not landing.startswith("s3://"):
-                raise ValueError(f"landing_root must be an s3:// path, got {landing!r}")
+            if not landing.startswith("gs://"):
+                raise ValueError(f"landing_root must be a gs:// path, got {landing!r}")
             out = tempfile.mkdtemp(prefix="ll_seed_")
             report = seed_bronze_estate(sys_yaml, out, environment=env, rows=args.rows, seed=args.seed)
-            bucket, _, prefix = landing[len("s3://"):].partition("/")
+            bucket_name, _, prefix = landing[len("gs://"):].partition("/")
+            bucket = client.bucket(bucket_name)
             n = 0
             for local in Path(out).rglob("*"):
                 if local.is_file():
                     rel = local.relative_to(out).as_posix()
-                    s3.upload_file(str(local), bucket, f"{prefix.rstrip('/')}/{rel}" if prefix else rel)
+                    bucket.blob(f"{prefix.rstrip('/')}/{rel}" if prefix else rel).upload_from_filename(str(local))
                     n += 1
             print(f"{domain}/{system}: {len(report)} entity(ies), {n} file(s) -> {landing}")
-        except Exception as exc:  # noqa: BLE001 - every system is attempted; the job fails after
+        except Exception as exc:  # noqa: BLE001 - every system is attempted; the batch fails after
             failed.append(f"{domain}/{system}: {str(exc)[:300]}")
             print(f"FAILED {domain}/{system}: {exc}")
     if failed:
@@ -216,7 +220,7 @@ def cmd_retention(args) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="runtime.commands")
+    ap = argparse.ArgumentParser(prog="run.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("system", help="run one system bronze -> silver -> gold")
     s.add_argument("--domain", required=True)
@@ -245,3 +249,5 @@ def main(argv=None) -> int:
     return int(args.fn(args) or 0)
 
 
+if __name__ == "__main__":
+    sys.exit(main())
