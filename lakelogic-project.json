@@ -7,8 +7,6 @@
         "container": "project-02a093ed-6993-4d60-a07",
         "engine_version": "2.10.0",
         "engine_wheel": null,
-        "iceberg_catalog": "shop_dev",
-        "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
         "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
         "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
         "project_root": "europe-west1",
@@ -20,8 +18,6 @@
         "container": "project-02a093ed-6993-4d60-a07",
         "engine_version": "2.10.0",
         "engine_wheel": null,
-        "iceberg_catalog": "shop_prod",
-        "iceberg_warehouse": "gs://lakelogic-shop-cicd-prod-02a093ed/iceberg",
         "landing_root": "gs://lakelogic-shop-cicd-prod-02a093ed/landing_{domain}/{system}",
         "log_root": "gs://lakelogic-shop-cicd-prod-02a093ed/lakelogic_logs",
         "project_root": "europe-west1",
@@ -29,7 +25,7 @@
         "secret_scope": null
       }
     },
-    "platform": "dataproc",
+    "platform": "bigquery",
     "unset_environments": [
       "staging"
     ]
@@ -37,8 +33,8 @@
   "design_snapshot_id": "snap-8cc9fbc976194e70",
   "engine_version": "2.9.2",
   "kind": "lakelogic-project-download",
-  "platform": "dataproc",
-  "project_file_count": 51,
+  "platform": "bigquery",
+  "project_file_count": 53,
   "project_name": "Shop Lakehouse Fabric",
   "revision_hash": "chv1:ccdd3db25b134aba682fa2a115c7d74be11588c467eb6cd0efc539276ade20de",
   "saas_version": "0.1.0",

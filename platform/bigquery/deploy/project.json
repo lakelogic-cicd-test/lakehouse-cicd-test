@@ -1,43 +1,29 @@
 {
-  "batch_prefix": "shop-lakehouse-fabri",
-  "catalog_layout": "single",
-  "dataproc_runtime": "2.3",
   "environment": "dev",
   "environments": {
     "dev": {
-      "catalog_layout": "single",
-      "iceberg_catalog": "shop_dev",
-      "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
       "lakelogic_version": "2.10.0",
-      "lakelogic_wheel": null,
       "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
+      "location": "europe-west1",
       "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
       "project": "project-02a093ed-6993-4d60-a07",
       "region": "europe-west1",
       "service_account": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com"
     },
     "prod": {
-      "catalog_layout": "single",
-      "iceberg_catalog": "shop_prod",
-      "iceberg_warehouse": "gs://lakelogic-shop-cicd-prod-02a093ed/iceberg",
       "lakelogic_version": "2.10.0",
-      "lakelogic_wheel": null,
       "landing_root": "gs://lakelogic-shop-cicd-prod-02a093ed/landing_{domain}/{system}",
+      "location": "europe-west1",
       "log_root": "gs://lakelogic-shop-cicd-prod-02a093ed/lakelogic_logs",
       "project": "project-02a093ed-6993-4d60-a07",
       "region": "europe-west1",
       "service_account": "lakelogic-runner@project-02a093ed-6993-4d60-a07.iam.gserviceaccount.com"
     }
   },
-  "iceberg_catalog": "shop_dev",
-  "iceberg_warehouse": "gs://lakelogic-shop-cicd-dev-02a093ed/iceberg",
-  "image": "shop-lakehouse-fabric-runtime",
-  "lakelogic_extras": [
-    "polars"
-  ],
+  "job": "shop-lakehouse-fabric-runner",
   "lakelogic_version": "2.10.0",
-  "lakelogic_wheel": null,
   "landing_root": "gs://lakelogic-shop-cicd-dev-02a093ed/landing_{domain}/{system}",
+  "location": "europe-west1",
   "log_root": "gs://lakelogic-shop-cicd-dev-02a093ed/lakelogic_logs",
   "project": "project-02a093ed-6993-4d60-a07",
   "project_name": "shop_lakehouse_fabric",

@@ -1,12 +1,10 @@
-# Builds the project image from the repository root (deploy/deploy.py passes _IMAGE, _SA and
-# _LAKELOGIC, the last read from deploy/project.json).
+# Builds the project image from the repository root (deploy/deploy.py passes _IMAGE and _SA).
 #
 # The build runs as the project's runtime service account, not the default compute account:
 # new Google Cloud projects no longer give the default account the access a build needs.
 steps:
   - name: gcr.io/cloud-builders/docker
-    args: ["build", "-f", "platform/dataproc/Dockerfile", "--build-arg", "LAKELOGIC_SPEC=${_LAKELOGIC}",
-           "-t", "${_IMAGE}", "."]
+    args: ["build", "-f", "platform/bigquery/Dockerfile", "-t", "${_IMAGE}", "."]
 images:
   - "${_IMAGE}"
 serviceAccount: "projects/${PROJECT_ID}/serviceAccounts/${_SA}"
