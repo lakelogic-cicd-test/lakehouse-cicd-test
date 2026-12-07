@@ -5,36 +5,36 @@
       "dev": {
         "compute": null,
         "container": "shop_dev",
-        "engine_version": "2.9.2",
+        "engine_version": "2.10.0",
         "engine_wheel": null,
-        "landing_root": "Files/landing_{domain}/{system}",
-        "log_root": "/lakehouse/default/Files/lakelogic_logs",
-        "project_root": "shop_dev",
+        "landing_root": "s3://lakelogic-shop-cicd-dev-206193621776/landing_{domain}/{system}",
+        "log_root": "s3://lakelogic-shop-cicd-dev-206193621776/lakelogic_logs",
+        "project_root": "eu-west-2",
         "secret_name": null,
         "secret_scope": null
       },
       "prod": {
         "compute": null,
         "container": "shop_prod",
-        "engine_version": "2.9.2",
+        "engine_version": "2.10.0",
         "engine_wheel": null,
-        "landing_root": "Files/landing_{domain}/{system}",
-        "log_root": "/lakehouse/default/Files/lakelogic_logs",
-        "project_root": "shop_prod",
+        "landing_root": "s3://lakelogic-shop-cicd-prod-206193621776/landing_{domain}/{system}",
+        "log_root": "s3://lakelogic-shop-cicd-prod-206193621776/lakelogic_logs",
+        "project_root": "eu-west-2",
         "secret_name": null,
         "secret_scope": null
       }
     },
-    "platform": "fabric",
+    "platform": "glue",
     "unset_environments": [
       "staging"
     ]
   },
   "design_snapshot_id": "snap-8cc9fbc976194e70",
-  "engine_version": "2.9.4",
+  "engine_version": "2.9.2",
   "kind": "lakelogic-project-download",
-  "platform": "fabric",
-  "project_file_count": 70,
+  "platform": "glue",
+  "project_file_count": 48,
   "project_name": "Shop Lakehouse Fabric",
   "revision_hash": "chv1:ccdd3db25b134aba682fa2a115c7d74be11588c467eb6cd0efc539276ade20de",
   "saas_version": "0.1.0",

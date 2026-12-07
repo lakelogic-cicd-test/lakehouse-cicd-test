@@ -12,24 +12,25 @@ storage_mode: catalog
 metadata:
   run_log_table: '{domain_catalog}.lakelogic_run_log'
   run_log_backend: spark
+  run_log_table_format: iceberg
   slo_checks_table: '{domain_catalog}.lakelogic_slo_checks'
-  platform: fabric
   slo_checks_backend: spark
+  slo_checks_table_format: iceberg
 
 quarantine:
   enabled: true
   fail_on_quarantine: false
   include_error_reason: true
-  format: delta
+  format: iceberg
   mode: append
 
 storage:
-  domain_catalog: '{domain}'
-  quarantine_root: '{domain}'
+  domain_catalog: glue.{catalog}_{domain}
+  quarantine_root: glue.{catalog}_{domain}
   quarantine_table_name: quarantine_{table}
-  contract_root: /lakehouse/default/Files/_contracts/{domain}/{system}
-  landing_root: Files/{ls_folder}/{system}
-  log_root: /lakehouse/default/Files/lakelogic_logs
+  contract_root: /tmp/lakelogic/contracts/{domain}/{system}
+  landing_root: '{landing_path}'
+  log_root: '{log_path}'
 
 lineage:
   enabled: true
@@ -41,14 +42,15 @@ lineage:
 materialization:
   bronze:
     strategy: append
-    format: delta
+    format: iceberg
   silver:
     strategy: merge
-    format: delta
+    format: iceberg
     merge_dedup_guard: true
   gold:
     strategy: merge
-    format: delta
+    format: iceberg
+    merge_dedup_guard: true
 
 server:
   # Landing files after a bronze load: off until you uncomment this. Files go to
@@ -67,15 +69,15 @@ server:
 
 environments:
   dev:
-    catalog: ${FABRIC_DEV_LAKEHOUSE}
-    project_root: shop_dev
-    log_path: /lakehouse/default/Files/lakelogic_logs
-    ls_folder: landing
+    catalog: shop_dev
+    project_root: eu-west-2
+    landing_path: s3://lakelogic-shop-cicd-dev-206193621776/landing_{domain}/{system}
+    log_path: s3://lakelogic-shop-cicd-dev-206193621776/lakelogic_logs
   prod:
-    project_root: shop_prod
-    log_path: /lakehouse/default/Files/lakelogic_logs
-    catalog: ${FABRIC_PROD_LAKEHOUSE}
-    ls_folder: landing
+    project_root: eu-west-2
+    landing_path: s3://lakelogic-shop-cicd-prod-206193621776/landing_{domain}/{system}
+    log_path: s3://lakelogic-shop-cicd-prod-206193621776/lakelogic_logs
+    catalog: shop_prod
 
 contracts:
 - layer: bronze

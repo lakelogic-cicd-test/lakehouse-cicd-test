@@ -1,0 +1,103 @@
+{
+  "catalog_layout": "single",
+  "database_prefix": "shop_dev",
+  "environment": "dev",
+  "environments": {
+    "dev": {
+      "catalog_layout": "single",
+      "database_prefix": "shop_dev",
+      "iceberg_warehouse": "s3://lakelogic-shop-cicd-dev-206193621776/iceberg",
+      "job_role": "shop-lakehouse-fabric-runner",
+      "job_role_explicit": false,
+      "lakelogic_version": "2.10.0",
+      "lakelogic_wheel": null,
+      "landing_root": "s3://lakelogic-shop-cicd-dev-206193621776/landing_{domain}/{system}",
+      "log_root": "s3://lakelogic-shop-cicd-dev-206193621776/lakelogic_logs",
+      "region": "eu-west-2"
+    },
+    "prod": {
+      "catalog_layout": "single",
+      "database_prefix": "shop_prod",
+      "iceberg_warehouse": "s3://lakelogic-shop-cicd-prod-206193621776/iceberg",
+      "job_role": "shop-lakehouse-fabric-runner",
+      "job_role_explicit": false,
+      "lakelogic_version": "2.10.0",
+      "lakelogic_wheel": null,
+      "landing_root": "s3://lakelogic-shop-cicd-prod-206193621776/landing_{domain}/{system}",
+      "log_root": "s3://lakelogic-shop-cicd-prod-206193621776/lakelogic_logs",
+      "region": "eu-west-2"
+    }
+  },
+  "glue_version": "5.0",
+  "iceberg_warehouse": "s3://lakelogic-shop-cicd-dev-206193621776/iceberg",
+  "job": "shop-lakehouse-fabric-runner",
+  "job_role": "shop-lakehouse-fabric-runner",
+  "job_role_explicit": false,
+  "lakelogic_extras": [
+    "polars"
+  ],
+  "lakelogic_version": "2.10.0",
+  "lakelogic_wheel": null,
+  "landing_root": "s3://lakelogic-shop-cicd-dev-206193621776/landing_{domain}/{system}",
+  "log_root": "s3://lakelogic-shop-cicd-dev-206193621776/lakelogic_logs",
+  "project_name": "shop_lakehouse_fabric",
+  "region": "eu-west-2",
+  "run_order": [
+    {
+      "data": {
+        "seed": true,
+        "setup": true
+      },
+      "name": "pl_data_00_mesh_orchestrator"
+    }
+  ],
+  "worker_type": "G.2X",
+  "workers": 2,
+  "workflows": [
+    {
+      "file": "state_machines/admin/_setup.json",
+      "name": "pl_admin_setup",
+      "schedule": null
+    },
+    {
+      "file": "state_machines/admin/_maintenance.json",
+      "name": "pl_admin_maintenance",
+      "schedule": "0 2 ? * SUN *"
+    },
+    {
+      "file": "state_machines/data/inline_shop.json",
+      "name": "pl_data_inline_shop",
+      "schedule": null
+    },
+    {
+      "file": "state_machines/data/reference_internal.json",
+      "name": "pl_data_reference_internal",
+      "schedule": null
+    },
+    {
+      "file": "state_machines/data/_mesh_orchestrator.json",
+      "name": "pl_data_00_mesh_orchestrator",
+      "schedule": "0 1 * * ? *"
+    },
+    {
+      "file": "state_machines/monitor/_slo_checks.json",
+      "name": "pl_monitor_slo",
+      "schedule": "30 5 * * ? *"
+    },
+    {
+      "file": "state_machines/privacy/_retention_check.json",
+      "name": "pl_privacy_retention",
+      "schedule": "0 3 * * ? *"
+    },
+    {
+      "file": "state_machines/privacy/_erasure.json",
+      "name": "pl_privacy_erasure",
+      "schedule": null
+    },
+    {
+      "file": "state_machines/test/_synthetic_seed.json",
+      "name": "pl_test_synthetic_seed",
+      "schedule": null
+    }
+  ]
+}
